@@ -19,3 +19,10 @@ tags:
 dependencies:
   ansible.posix: '>=1.5.0'
   community.general: '>=7.0.0'
+# Test infrastructure is not part of the built collection
+build_ignore:
+  - .github
+  - molecule
+  - roles/*/molecule
+  - requirements-test.txt
+  - "*.tar.gz"

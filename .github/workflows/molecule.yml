@@ -1,0 +1,58 @@
+---
+name: Molecule
+
+"on":
+  push:
+    paths:
+      - "roles/**"
+      - "molecule/**"
+      - "requirements-test.txt"
+      - ".github/workflows/molecule.yml"
+  pull_request:
+    paths:
+      - "roles/**"
+      - "molecule/**"
+      - "requirements-test.txt"
+      - ".github/workflows/molecule.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  molecule:
+    name: "${{ matrix.role }} (${{ matrix.distro }})"
+    runs-on: ubuntu-latest
+    strategy:
+      # Don't let a failure on one distribution hide the result on another
+      fail-fast: false
+      matrix:
+        # Roles with a molecule/default scenario
+        role:
+          - phoebus_dependencies
+        distro:
+          - rockylinux/rockylinux:9
+          - ubuntu:24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Install tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-test.txt
+
+      - name: Run Molecule
+        working-directory: "roles/${{ matrix.role }}"
+        run: molecule test
+        env:
+          MOLECULE_DISTRO: "${{ matrix.distro }}"
+          PY_COLORS: "1"
+          ANSIBLE_FORCE_COLOR: "1"
