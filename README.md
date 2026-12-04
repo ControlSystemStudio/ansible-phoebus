@@ -67,6 +67,11 @@ Notes:
 - Use `conf`, `data`, `logs`, and `run` for mutable runtime state.
 - Add a `current` symlink under each service later if versioned upgrades are needed.
 
+## Testing
+
+See [TESTING.md](TESTING.md): lint, and Molecule functional tests in
+containers with systemd.
+
 ## Local build
 
 ```bash
