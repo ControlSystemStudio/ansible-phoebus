@@ -10,3 +10,7 @@ phoebus_dependencies_jdk_versions:
 
 phoebus_dependencies_maven_version: '3.9.9'
 phoebus_dependencies_maven_url: https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.tar.gz
+
+# Downloaded archives are kept here; an archive is only unpacked when it is
+# downloaded for the first time. Delete it to force a reinstall.
+phoebus_dependencies_download_dir: "{{ phoebus_dependencies_root }}/.downloads"
