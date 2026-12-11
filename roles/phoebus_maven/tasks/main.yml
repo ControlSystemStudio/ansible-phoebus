@@ -7,12 +7,33 @@
     group: "{{ phoebus_maven_account }}"
     mode: "u=rwX,g=rwX,o=rX"
 
-- name: Install Maven
+- name: Ensure Maven download cache exists
+  ansible.builtin.file:
+    path: "{{ phoebus_maven_download_dir }}"
+    state: directory
+    owner: "{{ phoebus_maven_account }}"
+    group: "{{ phoebus_maven_account }}"
+    mode: "u=rwX,g=rwX,o=rX"
+
+- name: Download Maven archive
+  ansible.builtin.get_url:
+    url: "{{ phoebus_maven_url }}"
+    dest: "{{ phoebus_maven_download_dir }}/{{ phoebus_maven_url | urlsplit('path') | basename }}"
+    owner: "{{ phoebus_maven_account }}"
+    group: "{{ phoebus_maven_account }}"
+    mode: "u=rw,g=r,o=r"
+  register: phoebus_maven_download
+  retries: 3
+  delay: 10
+  until: phoebus_maven_download is succeeded
+
+- name: Unpack newly downloaded Maven archive
   ansible.builtin.unarchive:
-    src: "{{ phoebus_maven_url }}"
+    src: "{{ phoebus_maven_download.dest }}"
     dest: "{{ phoebus_maven_root }}/apache-maven-{{ phoebus_maven_version }}"
     remote_src: true
     owner: "{{ phoebus_maven_account }}"
     group: "{{ phoebus_maven_account }}"
     extra_opts:
       - --strip-components=1
+  when: phoebus_maven_download is changed

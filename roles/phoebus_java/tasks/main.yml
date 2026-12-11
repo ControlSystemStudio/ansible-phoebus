@@ -7,6 +7,14 @@
     group: "{{ phoebus_java_account }}"
     mode: "u=rwX,g=rwX,o=rX"
 
+- name: Ensure JDK download cache exists
+  ansible.builtin.file:
+    path: "{{ phoebus_java_download_dir }}"
+    state: directory
+    owner: "{{ phoebus_java_account }}"
+    group: "{{ phoebus_java_account }}"
+    mode: "u=rwX,g=rwX,o=rX"
+
 - name: Ensure JDK directories exist
   ansible.builtin.file:
     path: "{{ phoebus_java_root }}/jvm/jdk-{{ item.version }}"
@@ -16,13 +24,31 @@
     mode: "u=rwX,g=rwX,o=rX"
   loop: "{{ phoebus_java_jdk_versions }}"
 
-- name: Install JDK archives
+- name: Download JDK archives
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ phoebus_java_download_dir }}/{{ item.url | urlsplit('path') | basename }}"
+    owner: "{{ phoebus_java_account }}"
+    group: "{{ phoebus_java_account }}"
+    mode: "u=rw,g=r,o=r"
+  loop: "{{ phoebus_java_jdk_versions }}"
+  loop_control:
+    label: "JDK {{ item.version }}"
+  register: phoebus_java_jdk_downloads
+  retries: 3
+  delay: 10
+  until: phoebus_java_jdk_downloads is succeeded
+
+- name: Unpack newly downloaded JDK archives
   ansible.builtin.unarchive:
-    src: "{{ item.url }}"
-    dest: "{{ phoebus_java_root }}/jvm/jdk-{{ item.version }}"
+    src: "{{ item.dest }}"
+    dest: "{{ phoebus_java_root }}/jvm/jdk-{{ item.item.version }}"
     remote_src: true
     owner: "{{ phoebus_java_account }}"
     group: "{{ phoebus_java_account }}"
     extra_opts:
       - --strip-components=1
-  loop: "{{ phoebus_java_jdk_versions }}"
+  loop: "{{ phoebus_java_jdk_downloads.results }}"
+  loop_control:
+    label: "JDK {{ item.item.version }}"
+  when: item is changed

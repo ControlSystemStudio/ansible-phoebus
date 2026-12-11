@@ -68,6 +68,11 @@ Notes:
 - Use `conf`, `data`, `logs`, and `run` for mutable runtime state.
 - Add a `current` symlink under each service later if versioned upgrades are needed.
 
+## Testing
+
+See [TESTING.md](TESTING.md) for linting and Molecule functional test guidance.
+Service-role scenarios use the shared systemd container image.
+
 ## Local build
 
 ```bash
@@ -77,7 +82,8 @@ ansible-galaxy collection build
 ## Role tests
 
 Each tested role contains its own `molecule/default` scenario. From the
-collection root on a Linux control host with Docker available:
+collection root on a Linux control host with Docker available, install the
+test dependencies, build and install the collection, then run each role scenario:
 
 ```bash
 python -m pip install -r molecule/requirements.txt

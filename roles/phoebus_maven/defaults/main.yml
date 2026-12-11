@@ -3,3 +3,4 @@ phoebus_maven_root: /opt/epics-tools/lib
 phoebus_maven_account: csstudio
 phoebus_maven_version: '3.9.9'
 phoebus_maven_url: "https://archive.apache.org/dist/maven/maven-3/{{ phoebus_maven_version }}/binaries/apache-maven-{{ phoebus_maven_version }}-bin.tar.gz"
+phoebus_maven_download_dir: "{{ phoebus_maven_root }}/.downloads"
