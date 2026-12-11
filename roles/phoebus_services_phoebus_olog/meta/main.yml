@@ -1,6 +1,7 @@
 ---
 allow_duplicates: true
 dependencies:
-  - role: phoebus_dependencies
+  - role: org.phoebus.phoebus_java
+  - role: org.phoebus.phoebus_maven
   - role: phoebus_services_elasticsearch
   - role: phoebus_services_mongodb
