@@ -1,0 +1,6 @@
+# Python packages for running the Molecule scenarios (see TESTING.md)
+ansible>=11,<12
+molecule==25.1.0
+molecule-plugins[docker]==23.7.0
+pytest
+pytest-testinfra
