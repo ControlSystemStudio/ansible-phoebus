@@ -14,7 +14,8 @@ Ansible collection published as `org.phoebus`.
 
 ## Current roles
 
-- `phoebus_dependencies`: installs shared JDK and Maven dependencies under `/opt/epics-tools/lib`
+- `phoebus_java`: installs shared JDKs under `/opt/epics-tools/lib/jvm`
+- `phoebus_maven`: installs Maven under `/opt/epics-tools/lib/apache-maven-<version>`
 - `phoebus_services_elasticsearch`: installs and configures Elasticsearch under `/opt/epics-tools/services/elasticsearch`
 - `phoebus_services_mongodb`: installs and configures MongoDB under `/opt/epics-tools/services/mongodb`
 - `phoebus_services_kafka`: installs and configures Kafka (KRaft mode, no Zookeeper) under `/opt/epics-tools/services/kafka`
@@ -37,7 +38,7 @@ Single-instance-first layout used by this collection:
 /opt/epics-tools
 ├── lib
 │   ├── jvm
-│   └── maven
+│   └── apache-maven-<version>
 ├── tools
 │   └── phoebus
 └── services
@@ -72,3 +73,23 @@ Notes:
 ```bash
 ansible-galaxy collection build
 ```
+
+## Role tests
+
+Each tested role contains its own `molecule/default` scenario. From the
+collection root on a Linux control host with Docker available:
+
+```bash
+python -m pip install -r molecule/requirements.txt
+ansible-galaxy collection build --force
+ansible-galaxy collection install org-phoebus-0.1.0.tar.gz --force
+cd roles/phoebus_java
+molecule test
+cd ../phoebus_maven
+molecule test
+```
+
+Tests create and remove containers named `phoebus-java` and `phoebus-maven`;
+use a dedicated test container engine. Ubuntu 24.04 is the default image.
+Set `MOLECULE_IMAGE=rockylinux:9` to exercise Rocky Linux instead.
+CI runs both role scenarios on both images.

@@ -1,0 +1,50 @@
+---
+name: Toolchain Molecule
+
+"on":
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  molecule:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        role:
+          - phoebus_java
+          - phoebus_maven
+        image:
+          - ubuntu:24.04
+          - rockylinux:9
+    env:
+      MOLECULE_IMAGE: "${{ matrix.image }}"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install test tooling
+        run: python -m pip install -r molecule/requirements.txt
+
+      - name: Build and install collection
+        run: |
+          ansible-galaxy collection build
+          ansible-galaxy collection install org-phoebus-0.1.0.tar.gz --force
+
+      - name: Check bundled playbooks
+        run: |
+          ansible-playbook -i localhost, playbooks/install_dependencies.yml --syntax-check
+          ansible-playbook -i localhost, playbooks/install_phoebus.yml --syntax-check
+
+      - name: Test role
+        working-directory: roles/${{ matrix.role }}
+        run: molecule test

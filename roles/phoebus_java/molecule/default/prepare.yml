@@ -1,0 +1,26 @@
+---
+- name: Prepare Java prerequisites
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Install Python and archive prerequisites
+      ansible.builtin.raw: |
+        if command -v apt-get >/dev/null 2>&1; then
+          apt-get update
+          apt-get install -y python3 tar gzip ca-certificates
+        else
+          dnf install -y python3 tar gzip ca-certificates
+        fi
+      changed_when: true
+
+    - name: Create toolchain group
+      ansible.builtin.group:
+        name: csstudio
+        system: true
+
+    - name: Create toolchain user
+      ansible.builtin.user:
+        name: csstudio
+        group: csstudio
+        system: true
+        create_home: false

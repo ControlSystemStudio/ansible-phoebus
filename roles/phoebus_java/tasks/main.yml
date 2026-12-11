@@ -1,0 +1,28 @@
+---
+- name: Ensure JVM directory exists
+  ansible.builtin.file:
+    path: "{{ phoebus_java_root }}/jvm"
+    state: directory
+    owner: "{{ phoebus_java_account }}"
+    group: "{{ phoebus_java_account }}"
+    mode: "u=rwX,g=rwX,o=rX"
+
+- name: Ensure JDK directories exist
+  ansible.builtin.file:
+    path: "{{ phoebus_java_root }}/jvm/jdk-{{ item.version }}"
+    state: directory
+    owner: "{{ phoebus_java_account }}"
+    group: "{{ phoebus_java_account }}"
+    mode: "u=rwX,g=rwX,o=rX"
+  loop: "{{ phoebus_java_jdk_versions }}"
+
+- name: Install JDK archives
+  ansible.builtin.unarchive:
+    src: "{{ item.url }}"
+    dest: "{{ phoebus_java_root }}/jvm/jdk-{{ item.version }}"
+    remote_src: true
+    owner: "{{ phoebus_java_account }}"
+    group: "{{ phoebus_java_account }}"
+    extra_opts:
+      - --strip-components=1
+  loop: "{{ phoebus_java_jdk_versions }}"
