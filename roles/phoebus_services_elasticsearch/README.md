@@ -54,7 +54,7 @@ phoebus_services_elasticsearch_initial_master_nodes:
 Dependencies
 ------------
 
-- `phoebus_dependencies` role should be applied first.
+- Apply `phoebus_java` and `phoebus_maven` first when provisioning the shared toolchain (Elasticsearch only uses Java).
 
 Behavior
 --------

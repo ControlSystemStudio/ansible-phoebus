@@ -1,0 +1,40 @@
+---
+- name: Verify the installed Maven
+  hosts: all
+  vars_files:
+    - ../../../phoebus_java/defaults/main.yml
+    - ../../defaults/main.yml
+  tasks:
+    - name: Run Maven with each JDK
+      ansible.builtin.command:
+        argv:
+          - "{{ phoebus_maven_root }}/apache-maven-{{ phoebus_maven_version }}/bin/mvn"
+          - --version
+      environment:
+        JAVA_HOME: "{{ phoebus_java_root }}/jvm/jdk-{{ item.version }}"
+      loop: "{{ phoebus_java_jdk_versions }}"
+      register: phoebus_maven_versions
+      changed_when: false
+
+    - name: Assert Maven version and Java selection
+      ansible.builtin.assert:
+        that:
+          - ('Apache Maven ' ~ phoebus_maven_version ~ ' ') in item.stdout
+          - "('Java version: ' ~ item.item.version ~ '.') in item.stdout"
+          - (phoebus_java_root ~ '/jvm/jdk-' ~ item.item.version) in item.stdout
+      loop: "{{ phoebus_maven_versions.results }}"
+      loop_control:
+        label: "Maven on JDK {{ item.item.version }}"
+
+    - name: Inspect Maven executable
+      ansible.builtin.stat:
+        path: "{{ phoebus_maven_root }}/apache-maven-{{ phoebus_maven_version }}/bin/mvn"
+      register: phoebus_maven_file
+
+    - name: Assert Maven executable ownership and permissions
+      ansible.builtin.assert:
+        that:
+          - phoebus_maven_file.stat.exists
+          - phoebus_maven_file.stat.executable
+          - phoebus_maven_file.stat.pw_name == phoebus_maven_account
+          - phoebus_maven_file.stat.gr_name == phoebus_maven_account

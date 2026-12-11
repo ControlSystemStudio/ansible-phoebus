@@ -12,5 +12,6 @@
   hosts: all
   become: true
   roles:
-    - role: phoebus_dependencies
-    - role: phoebus_tools
+    - role: org.phoebus.phoebus_java
+    - role: org.phoebus.phoebus_maven
+    - role: org.phoebus.phoebus_tools

@@ -1,0 +1,5 @@
+---
+- name: Install Maven independently
+  hosts: all
+  roles:
+    - role: org.phoebus.phoebus_maven

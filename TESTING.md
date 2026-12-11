@@ -38,8 +38,13 @@ python3 -m venv ~/venvs/molecule
 pip install -r requirements-test.txt
 
 cd roles/<role>
-molecule test                                   # Rocky Linux 9 (default)
-MOLECULE_DISTRO=ubuntu:24.04 molecule test      # another distribution
+molecule test
+
+# Java and Maven scenarios:
+MOLECULE_IMAGE=rockylinux:9 molecule test
+
+# Systemd service scenarios:
+MOLECULE_DISTRO=ubuntu:24.04 molecule test
 ```
 
 While working on a role, `molecule converge` and `molecule verify` keep the
