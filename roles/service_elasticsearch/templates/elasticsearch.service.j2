@@ -1,0 +1,48 @@
+# {{ ansible_managed }}
+
+[Unit]
+Description=Elasticsearch
+Documentation=https://www.elastic.co
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+User={{ phoebus_elasticsearch_account }}
+Group={{ phoebus_elasticsearch_account }}
+WorkingDirectory={{ phoebus_elasticsearch_home }}
+Environment="ES_HOME={{ phoebus_elasticsearch_home }}"
+Environment="ES_PATH_CONF={{ phoebus_elasticsearch_conf_dir }}"
+ExecStart={{ phoebus_elasticsearch_home }}/bin/elasticsearch
+
+# A JVM terminated by SIGTERM exits with 143
+SuccessExitStatus=143
+KillMode=mixed
+# Let Elasticsearch finish writing, however long it takes
+TimeoutStopSec=0
+Restart=on-failure
+RestartSec=10s
+
+# Limits needed by Elasticsearch
+LimitNOFILE=65535
+LimitNPROC=4096
+LimitAS=infinity
+LimitFSIZE=infinity
+
+# Sandboxing: read-only system, private /tmp, no privilege escalation;
+# the service can only write to its data and log directories
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths={{ phoebus_elasticsearch_data_dir }}
+ReadWritePaths={{ phoebus_elasticsearch_logs_dir }}
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: service_elasticsearch
+      vars:
+        phoebus_elasticsearch_package_version: "8.19.27"
+        phoebus_elasticsearch_heap_size: 512m
+        phoebus_elasticsearch_extra_settings:
+          action.destructive_requires_name: false
+        # One scenario runs on the bundled JDK, the other on the tools_java role's
+        phoebus_elasticsearch_java_home: >-
+          {{ '/opt/epics-tools/lib/jvm/jdk-25' if phoebus_elasticsearch_install_method == 'package' else '' }}

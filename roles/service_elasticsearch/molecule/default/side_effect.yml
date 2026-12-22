@@ -1,0 +1,26 @@
+---
+# Runs after the idempotence check: with the method 'none', the role accepts
+# the Elasticsearch installed by converge.yml, and changes its configuration
+- name: Side effect - Elasticsearch provided by other means
+  hosts: all
+  become: true
+  tasks:
+    # The defaults of 'none' match the package
+    - name: Note where converge.yml installed Elasticsearch
+      ansible.builtin.set_fact:
+        elasticsearch_base: "{{ '/opt/epics-tools/services/elasticsearch' if phoebus_elasticsearch_install_method == 'archive' else '' }}"
+
+    - name: Configure the Elasticsearch that is there
+      ansible.builtin.include_role:
+        name: service_elasticsearch
+      vars:
+        phoebus_elasticsearch_install_method: none
+        phoebus_elasticsearch_home: "{{ elasticsearch_base ~ '/release' if elasticsearch_base else '/usr/share/elasticsearch' }}"
+        phoebus_elasticsearch_conf_dir: "{{ elasticsearch_base ~ '/config' if elasticsearch_base else '/etc/elasticsearch' }}"
+        phoebus_elasticsearch_data_dir: "{{ elasticsearch_base ~ '/data' if elasticsearch_base else '/var/lib/elasticsearch' }}"
+        phoebus_elasticsearch_logs_dir: "{{ elasticsearch_base ~ '/logs' if elasticsearch_base else '/var/log/elasticsearch' }}"
+        phoebus_elasticsearch_heap_size: 512m
+        phoebus_elasticsearch_java_home: "{{ '' if elasticsearch_base else '/opt/epics-tools/lib/jvm/jdk-25' }}"
+        phoebus_elasticsearch_extra_settings:
+          action.destructive_requires_name: false
+          cluster.max_shards_per_node: 1234
