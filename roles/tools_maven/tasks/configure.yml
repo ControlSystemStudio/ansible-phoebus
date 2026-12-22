@@ -1,0 +1,31 @@
+---
+# Entry point: only configure Maven, however it was installed
+
+- name: Create Maven's global settings
+  become: true
+  ansible.builtin.template:
+    src: settings.xml.j2
+    dest: "{{ phoebus_maven_root }}/maven/conf/settings.xml"
+    owner: root
+    group: root
+    mode: "0644"
+  when: phoebus_maven_manage_settings | bool
+
+- name: Add Maven to PATH in login shells
+  become: true
+  ansible.builtin.copy:
+    content: |
+      # Ansible managed
+      export PATH="{{ phoebus_maven_root }}/maven/bin:$PATH"
+    dest: /etc/profile.d/phoebus-maven.sh
+    owner: root
+    group: root
+    mode: "0644"
+  when: phoebus_maven_profile | bool
+
+- name: Leave PATH in login shells alone
+  become: true
+  ansible.builtin.file:
+    path: /etc/profile.d/phoebus-maven.sh
+    state: absent
+  when: not phoebus_maven_profile | bool
