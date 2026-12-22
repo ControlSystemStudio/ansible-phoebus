@@ -1,0 +1,56 @@
+---
+# The distribution's OpenJDK
+
+- name: Check that the distribution is supported
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] in ['Debian', 'RedHat']
+      - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+    fail_msg: >-
+      phoebus_java_install_method 'package' supports the Debian and RedHat families on
+      x86_64 and aarch64, not {{ ansible_facts['os_family'] }} on {{ ansible_facts['architecture'] }}.
+    quiet: true
+
+- name: Install the JDK packages (apt)
+  become: true
+  ansible.builtin.apt:
+    name: "{{ phoebus_java_package_name | replace('%s', item | string) }}"
+    state: present
+    update_cache: true
+  register: phoebus_java_apt
+  retries: 3
+  delay: 10
+  until: phoebus_java_apt is succeeded
+  loop: "{{ phoebus_java_versions }}"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install the JDK packages (dnf)
+  become: true
+  ansible.builtin.package:
+    name: "{{ phoebus_java_package_name | replace('%s', item | string) }}"
+    state: present
+  register: phoebus_java_dnf
+  retries: 3
+  delay: 10
+  until: phoebus_java_dnf is succeeded
+  loop: "{{ phoebus_java_versions }}"
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Create the JVM directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ phoebus_java_jvm_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Select the packaged JDKs as jdk-<version>
+  become: true
+  ansible.builtin.file:
+    src: "{{ phoebus_java_package_home | replace('%s', item | string) }}"
+    dest: "{{ phoebus_java_jvm_dir }}/jdk-{{ item }}"
+    state: link
+    owner: root
+    group: root
+  loop: "{{ phoebus_java_versions }}"

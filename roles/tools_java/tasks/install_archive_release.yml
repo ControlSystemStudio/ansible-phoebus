@@ -1,0 +1,77 @@
+---
+# Unpack one Temurin JDK (phoebus_java_version) into a directory of its own and point
+# the jdk-<major version> link to it. A new release is installed next to the
+# old one, so running services are not disturbed.
+
+# Written last, so an interrupted installation is repeated
+- name: "Look for Temurin {{ phoebus_java_release }}"
+  ansible.builtin.stat:
+    path: "{{ phoebus_java_release_dir }}/.installed"
+  register: phoebus_java_installed
+
+- name: "Install Temurin {{ phoebus_java_release }}"
+  when: not phoebus_java_installed.stat.exists
+  become: true
+  vars:
+    phoebus_java_archive: "OpenJDK{{ phoebus_java_version }}U-jdk_{{ phoebus_java_archive_architectures[ansible_facts['architecture']]
+      }}_linux_hotspot_{{ phoebus_java_release | replace('+', '_') }}.tar.gz"
+    phoebus_java_archive_url: "{{ phoebus_java_archive_base_url }}/temurin{{ phoebus_java_version }}-binaries/releases/download/jdk-{{
+      phoebus_java_release | urlencode }}/{{ phoebus_java_archive }}"
+  block:
+    - name: Remove an incomplete installation
+      ansible.builtin.file:
+        path: "{{ phoebus_java_release_dir }}"
+        state: absent
+
+    - name: Create the JDK directory
+      ansible.builtin.file:
+        path: "{{ phoebus_java_release_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download the JDK
+      ansible.builtin.get_url:
+        url: "{{ phoebus_java_archive_url }}"
+        dest: "{{ phoebus_java_jvm_dir }}/{{ phoebus_java_archive }}"
+        checksum: "{{ phoebus_java_archive_checksums[phoebus_java_version] | default('sha256:' ~ phoebus_java_archive_url ~ '.sha256.txt') }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: phoebus_java_download
+      retries: 3
+      delay: 10
+      until: phoebus_java_download is succeeded
+
+    - name: Unpack the JDK
+      ansible.builtin.unarchive:
+        src: "{{ phoebus_java_jvm_dir }}/{{ phoebus_java_archive }}"
+        dest: "{{ phoebus_java_release_dir }}"
+        remote_src: true
+        owner: root
+        group: root
+        extra_opts:
+          - --strip-components=1
+
+    - name: Remove the downloaded archive
+      ansible.builtin.file:
+        path: "{{ phoebus_java_jvm_dir }}/{{ phoebus_java_archive }}"
+        state: absent
+
+    - name: Mark the installation as complete
+      ansible.builtin.copy:
+        content: "{{ phoebus_java_release }}\n"
+        dest: "{{ phoebus_java_release_dir }}/.installed"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "Select Temurin {{ phoebus_java_release }}"
+  become: true
+  ansible.builtin.file:
+    src: "{{ phoebus_java_release_dir }}"
+    dest: "{{ phoebus_java_jvm_dir }}/jdk-{{ phoebus_java_version }}"
+    state: link
+    owner: root
+    group: root

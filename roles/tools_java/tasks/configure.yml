@@ -1,0 +1,55 @@
+---
+# Entry point: only configure the JDKs, however they were installed
+
+# Roles that depend on this one may ask for other versions. Those applications
+# of the role leave the login shells alone.
+- name: Set JAVA_HOME and PATH in login shells
+  become: true
+  ansible.builtin.template:
+    src: profile.sh.j2
+    dest: /etc/profile.d/phoebus-java.sh
+    owner: root
+    group: root
+    mode: "0644"
+  when: phoebus_java_profile_version | string in phoebus_java_versions | map('string')
+
+- name: Leave JAVA_HOME and PATH in login shells alone
+  become: true
+  ansible.builtin.file:
+    path: /etc/profile.d/phoebus-java.sh
+    state: absent
+  when: phoebus_java_profile_version | string | length == 0
+
+- name: Look at the JDK trust stores
+  ansible.builtin.stat:
+    path: "{{ phoebus_java_jvm_dir }}/jdk-{{ item }}/lib/security/cacerts"
+  loop: "{{ phoebus_java_versions }}"
+  register: phoebus_java_trust_stores
+  when: phoebus_java_ca_certificates | length > 0
+
+- name: Check that the JDKs have a trust store of their own
+  ansible.builtin.assert:
+    that: item.stat.isreg | default(false)
+    fail_msg: >-
+      phoebus_java_ca_certificates can't be added to jdk-{{ item.item }}, as it uses the system's trust
+      store (like the distributions' packages). Add the certificates there.
+    quiet: true
+  loop: "{{ phoebus_java_trust_stores.results }}"
+  loop_control:
+    label: "jdk-{{ item.item }}"
+  when: phoebus_java_ca_certificates | length > 0
+
+- name: Add CA certificates to the JDK trust stores
+  become: true
+  community.general.java_cert:
+    cert_alias: "{{ item.1.alias }}"
+    cert_path: "{{ item.1.path }}"
+    trust_cacert: true
+    executable: "{{ phoebus_java_jvm_dir }}/jdk-{{ item.0 }}/bin/keytool"
+    keystore_path: "{{ phoebus_java_jvm_dir }}/jdk-{{ item.0 }}/lib/security/cacerts"
+    # The well-known default password of the JDK's trust store
+    keystore_pass: changeit
+    state: present
+  loop: "{{ phoebus_java_versions | product(phoebus_java_ca_certificates) | list }}"
+  loop_control:
+    label: "jdk-{{ item.0 }}: {{ item.1.alias }}"

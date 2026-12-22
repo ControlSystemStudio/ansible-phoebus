@@ -1,0 +1,19 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    phoebus_java_profile_version: "25"
+  roles:
+    - role: tools_java
+      vars:
+        # Fedora has no JDK 21 package; the package method cannot add certificates
+        phoebus_java_versions: "{{ ['25'] if phoebus_java_install_method == 'package' else ['21', '25'] }}"
+        phoebus_java_ca_certificates: >-
+          {{ [] if phoebus_java_install_method == 'package'
+             else [{'alias': 'molecule-test-ca', 'path': '/root/molecule-ca.pem'}] }}
+    # As a role that depends on another version would do
+    - role: tools_java
+      vars:
+        phoebus_java_versions: ["21"]
+      when: phoebus_java_install_method == 'archive'

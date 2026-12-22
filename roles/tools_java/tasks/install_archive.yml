@@ -1,0 +1,30 @@
+---
+# Eclipse Temurin, unpacked below phoebus_java_jvm_dir
+
+- name: Check that the archives are available
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['architecture'] in phoebus_java_archive_architectures
+      - phoebus_java_versions | map('string') | difference(phoebus_java_releases.keys() | map('string')) | length == 0
+    fail_msg: >-
+      phoebus_java_releases must have an entry for each of {{ phoebus_java_versions | join(', ') }};
+      supported architectures are {{ phoebus_java_archive_architectures.keys() | join(', ') }}.
+    quiet: true
+
+- name: Create the JVM directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ phoebus_java_jvm_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the releases
+  ansible.builtin.include_tasks: install_archive_release.yml
+  vars:
+    phoebus_java_release: "{{ phoebus_java_releases[phoebus_java_version] }}"
+    phoebus_java_release_dir: "{{ phoebus_java_jvm_dir }}/temurin-{{ phoebus_java_release }}"
+  loop: "{{ phoebus_java_versions | map('string') | list }}"
+  loop_control:
+    loop_var: phoebus_java_version

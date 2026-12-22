@@ -1,0 +1,47 @@
+---
+# Entry point: only install the JDKs
+#
+# Each method has its own install_<method>.yml. They all have to end with the
+# same result, which is all that configure.yml and other roles rely on:
+# a JDK in <phoebus_java_jvm_dir>/jdk-<major version> for each version.
+
+- name: Gather the facts needed for the installation
+  ansible.builtin.setup:
+    gather_subset: [min]
+  when: ansible_facts['os_family'] is not defined or ansible_facts['architecture'] is not defined
+
+- name: Check the Java versions
+  ansible.builtin.assert:
+    that:
+      - phoebus_java_versions | length > 0
+      - phoebus_java_versions | map('string') | reject('match', '^[0-9]+$') | list | length == 0
+    fail_msg: phoebus_java_versions must be a list of major versions.
+    quiet: true
+
+- name: "Install Java, method '{{ phoebus_java_install_method }}'"
+  ansible.builtin.include_tasks: "install_{{ phoebus_java_install_method }}.yml"
+
+- name: Look for the JDKs
+  ansible.builtin.stat:
+    path: "{{ phoebus_java_jvm_dir }}/jdk-{{ item }}/bin/javac"
+  loop: "{{ phoebus_java_versions }}"
+  register: phoebus_java_found
+
+- name: Check that the JDKs are where other roles expect them
+  ansible.builtin.assert:
+    that: item.stat.exists
+    fail_msg: >-
+      There is no JDK in {{ phoebus_java_jvm_dir }}/jdk-{{ item.item }}
+      (phoebus_java_install_method is '{{ phoebus_java_install_method }}').
+    quiet: true
+  loop: "{{ phoebus_java_found.results }}"
+  loop_control:
+    label: "jdk-{{ item.item }}"
+
+- name: Check that the JDKs run and are the right version
+  ansible.builtin.command:
+    cmd: "{{ phoebus_java_jvm_dir }}/jdk-{{ item }}/bin/javac -version"
+  loop: "{{ phoebus_java_versions }}"
+  register: phoebus_java_check
+  changed_when: false
+  failed_when: phoebus_java_check.rc != 0 or phoebus_java_check.stdout is not search('javac ' ~ item ~ '([^0-9]|$)')
