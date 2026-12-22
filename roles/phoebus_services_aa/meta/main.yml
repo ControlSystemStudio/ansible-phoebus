@@ -1,0 +1,8 @@
+---
+dependencies:
+  # The distribution's JDK, matching its Tomcat packages
+  - role: tools_java
+    vars:
+      phoebus_java_install_method: package
+      phoebus_java_versions: ["17"]
+      phoebus_java_ca_certificates: []

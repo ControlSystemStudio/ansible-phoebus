@@ -22,9 +22,10 @@ Role Variables
 Dependencies
 ------------
 
-- `phoebus_dependencies`
+- `tools_java`
+- `tools_maven`
 
-This role expects Java and Maven paths provided by `phoebus_dependencies`.
+This role expects Java and Maven paths provided by the `tools_java` and `tools_maven` roles.
 
 Author Information
 ------------------

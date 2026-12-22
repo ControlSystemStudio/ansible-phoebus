@@ -1,6 +1,9 @@
 ---
 allow_duplicates: true
 dependencies:
-  - role: phoebus_dependencies
-  - role: phoebus_services_elasticsearch
+  - role: tools_java
+    vars:
+      phoebus_java_versions: ["25"]
+  - role: tools_maven
+  - role: service_elasticsearch
   - role: phoebus_services_mongodb
