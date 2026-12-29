@@ -41,7 +41,7 @@ cd roles/<role>
 molecule test
 
 # Java and Maven scenarios:
-MOLECULE_IMAGE=rockylinux:9 molecule test
+MOLECULE_IMAGE=rockylinux/rockylinux:9 molecule test
 
 # Systemd service scenarios:
 MOLECULE_DISTRO=ubuntu:24.04 molecule test

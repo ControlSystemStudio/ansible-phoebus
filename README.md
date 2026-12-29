@@ -98,5 +98,5 @@ molecule test
 
 Tests create and remove containers named `phoebus-java` and `phoebus-maven`;
 use a dedicated test container engine. Ubuntu 24.04 is the default image.
-Set `MOLECULE_IMAGE=rockylinux:9` to exercise Rocky Linux instead.
+Set `MOLECULE_IMAGE=rockylinux/rockylinux:9` to exercise Rocky Linux instead.
 CI runs both role scenarios on both images.
