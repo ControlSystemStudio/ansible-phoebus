@@ -86,7 +86,7 @@ collection root on a Linux control host with Docker available, install the
 test dependencies, build and install the collection, then run each role scenario:
 
 ```bash
-python -m pip install -r molecule/requirements.txt
+python -m pip install -r requirements-test.txt
 ansible-galaxy collection build --force
 ansible-galaxy collection install org-phoebus-0.1.0.tar.gz --force
 cd roles/phoebus_java
