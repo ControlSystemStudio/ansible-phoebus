@@ -86,4 +86,4 @@ See `playbooks/kafka_cluster.yml` for the matching playbook.
 Dependencies
 ------------
 
-- phoebus_dependencies role should be applied first.
+- Apply `phoebus_java` and `phoebus_maven` first when provisioning the shared toolchain (Kafka only uses Java).

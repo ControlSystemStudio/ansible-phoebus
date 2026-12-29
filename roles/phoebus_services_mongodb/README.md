@@ -25,4 +25,4 @@ Defaults
 Dependencies
 ------------
 
-- `phoebus_dependencies` role should be applied first.
+- MongoDB uses its packaged runtime and does not require the Java/Maven toolchain.

@@ -20,4 +20,5 @@ Install and run the ChannelFinder Recceiver service from https://github.com/Chan
 
 ## Dependencies
 
-- `phoebus_dependencies`
+- `phoebus_java`
+- `phoebus_maven`

@@ -22,5 +22,6 @@ Defaults
 Dependencies
 ------------
 
-- `phoebus_dependencies`
+- `phoebus_java`
+- `phoebus_maven`
 - `phoebus_services_tomcat`

@@ -21,4 +21,5 @@ Defaults
 Dependencies
 ------------
 
-- `phoebus_dependencies`
+- `phoebus_java`
+- `phoebus_maven`

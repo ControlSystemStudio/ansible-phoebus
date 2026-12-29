@@ -1,0 +1,56 @@
+---
+- name: Verify the installed JDKs
+  hosts: all
+  vars_files:
+    - ../../defaults/main.yml
+  tasks:
+    - name: Check Java runtime versions
+      ansible.builtin.command:
+        argv:
+          - "{{ phoebus_java_root }}/jvm/jdk-{{ item.version }}/bin/java"
+          - -version
+      loop: "{{ phoebus_java_jdk_versions }}"
+      register: phoebus_java_runtime_versions
+      changed_when: false
+
+    - name: Assert Java runtime versions
+      ansible.builtin.assert:
+        that:
+          - ('version "' ~ item.item.version ~ '.') in item.stderr
+      loop: "{{ phoebus_java_runtime_versions.results }}"
+      loop_control:
+        label: "JDK {{ item.item.version }}"
+
+    - name: Check Java compiler versions
+      ansible.builtin.command:
+        argv:
+          - "{{ phoebus_java_root }}/jvm/jdk-{{ item.version }}/bin/javac"
+          - -version
+      loop: "{{ phoebus_java_jdk_versions }}"
+      register: phoebus_java_compiler_versions
+      changed_when: false
+
+    - name: Assert Java compiler versions
+      ansible.builtin.assert:
+        that:
+          - ('javac ' ~ item.item.version ~ '.') in item.stdout
+      loop: "{{ phoebus_java_compiler_versions.results }}"
+      loop_control:
+        label: "JDK {{ item.item.version }}"
+
+    - name: Inspect JDK executables
+      ansible.builtin.stat:
+        path: "{{ phoebus_java_root }}/jvm/jdk-{{ item.version }}/bin/java"
+      loop: "{{ phoebus_java_jdk_versions }}"
+      register: phoebus_java_files
+
+    - name: Assert JDK executable ownership and permissions
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.executable
+          - item.stat.pw_name == phoebus_java_account
+          - item.stat.gr_name == phoebus_java_account
+      loop: "{{ phoebus_java_files.results }}"
+      loop_control:
+        label: "JDK {{ item.item.version }}"

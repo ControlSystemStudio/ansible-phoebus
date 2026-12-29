@@ -1,0 +1,5 @@
+---
+- name: Install Java independently
+  hosts: all
+  roles:
+    - role: org.phoebus.phoebus_java
