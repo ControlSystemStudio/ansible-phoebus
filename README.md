@@ -88,7 +88,8 @@ test dependencies, build and install the collection, then run each role scenario
 ```bash
 python -m pip install -r requirements-test.txt
 ansible-galaxy collection build --force
-ansible-galaxy collection install org-phoebus-0.1.0.tar.gz --force
+version=$(python -c 'import yaml; print(yaml.safe_load(open("galaxy.yml", encoding="utf-8"))["version"])')
+ansible-galaxy collection install "org-phoebus-${version}.tar.gz" --force
 cd roles/phoebus_java
 molecule test
 cd ../phoebus_maven

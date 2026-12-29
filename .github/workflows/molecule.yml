@@ -55,7 +55,8 @@ jobs:
       - name: Build and install collection
         run: |
           ansible-galaxy collection build
-          ansible-galaxy collection install org-phoebus-0.1.0.tar.gz --force
+          version=$(python -c 'import yaml; print(yaml.safe_load(open("galaxy.yml", encoding="utf-8"))["version"])')
+          ansible-galaxy collection install "org-phoebus-${version}.tar.gz" --force
 
       - name: Run Molecule
         working-directory: roles/${{ matrix.role }}
