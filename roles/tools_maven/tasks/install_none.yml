@@ -1,0 +1,6 @@
+---
+# The software is provided by other means, e.g. the host's image. install.yml
+# checks that it is where the configuration and other roles expect it.
+
+- name: Leave the installation to others
+  ansible.builtin.meta: noop

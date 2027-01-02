@@ -1,0 +1,38 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  tasks:
+    # The service roles run under this account, but expect it to exist already
+    - name: Create the csstudio account
+      ansible.builtin.user:
+        name: csstudio
+        system: true
+        shell: /sbin/nologin
+        create_home: true
+        home: /var/lib/csstudio
+
+    # As on a regular host: the container image only has curl-minimal, which
+    # conflicts with the curl package, and no time zone data (for MongoDB)
+    - name: Install packages missing in the container image
+      ansible.builtin.dnf:
+        name: [curl, tzdata]
+        allowerasing: true
+
+    # For procServ
+    - name: Add the EPEL repository
+      ansible.builtin.package:
+        name: epel-release
+
+    # The recceiver's unit requires the ChannelFinder's. Building that here
+    # would take long, and it has a test of its own.
+    - name: Create a placeholder for the ChannelFinder service
+      ansible.builtin.copy:
+        content: |
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          ExecStart=/bin/true
+        dest: /etc/systemd/system/phoebus_services_cf.service
+        mode: "0644"
+      when: lookup('env', 'SERVICE_ROLE') == 'phoebus_services_recceiver'

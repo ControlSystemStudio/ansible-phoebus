@@ -1,0 +1,27 @@
+---
+# Entry point: only install Maven
+#
+# Each method has its own install_<method>.yml. They all have to end with the
+# same result, which is all that configure.yml and other roles rely on:
+# a Maven in <phoebus_maven_root>/maven.
+
+- name: Gather the facts needed for the installation
+  ansible.builtin.setup:
+    gather_subset: [min]
+  when: ansible_facts['os_family'] is not defined or ansible_facts['architecture'] is not defined
+
+- name: "Install Maven, method '{{ phoebus_maven_install_method }}'"
+  ansible.builtin.include_tasks: "install_{{ phoebus_maven_install_method }}.yml"
+
+- name: Look for Maven
+  ansible.builtin.stat:
+    path: "{{ phoebus_maven_root }}/maven/bin/mvn"
+  register: phoebus_maven_found
+
+- name: Check that Maven is where other roles expect it
+  ansible.builtin.assert:
+    that: phoebus_maven_found.stat.exists
+    fail_msg: >-
+      There is no Maven in {{ phoebus_maven_root }}/maven
+      (phoebus_maven_install_method is '{{ phoebus_maven_install_method }}').
+    quiet: true

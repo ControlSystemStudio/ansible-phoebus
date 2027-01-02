@@ -1,0 +1,104 @@
+---
+# Defaults for the service_elasticsearch role. See README.md and
+# meta/argument_specs.yml.
+
+# --- Installation -----------------------------------------------------------
+
+# archive: download the release and unpack it below phoebus_elasticsearch_root
+# package: install the package from Elastic's repository with the system
+#          package manager (the distributions have no Elasticsearch packages)
+# none:    expect it to be there already, only check that
+phoebus_elasticsearch_install_method: archive
+
+# archive: release to install. Stay on 8.x: Phoebus 6 uses the Elasticsearch 8
+# Java client, which does not support a 9.x server.
+phoebus_elasticsearch_version: "8.19.27"
+# archive: installation root
+phoebus_elasticsearch_root: /opt/epics-tools/services/elasticsearch
+# archive: download location
+phoebus_elasticsearch_archive_base_url: https://artifacts.elastic.co/downloads/elasticsearch
+# archive: "sha512:<hex digest>". By default, the download is verified against
+# the checksum file published next to it.
+phoebus_elasticsearch_archive_checksum: ""
+
+# package: exact version to install. Empty: the newest one at installation;
+# after that, updates are left to the system administration.
+phoebus_elasticsearch_package_version: ""
+# package: set up Elastic's package repository. false: the host already has
+# a repository with the package.
+phoebus_elasticsearch_package_manage_repo: true
+# package: Elastic's repository (one per major version) and its signing key
+phoebus_elasticsearch_package_repo_url: https://artifacts.elastic.co/packages/8.x
+phoebus_elasticsearch_package_repo_key_url: https://artifacts.elastic.co/GPG-KEY-elasticsearch
+
+# --- Result of the installation ---------------------------------------------
+#
+# The configuration relies on these, and on nothing else of the installation.
+# The defaults match the installation method, where 'none' has the layout of
+# Elastic's packages. 'package' can only change the data and log directories.
+
+# Release files
+phoebus_elasticsearch_home: >-
+  {{ phoebus_elasticsearch_root ~ '/release' if phoebus_elasticsearch_install_method == 'archive'
+     else '/usr/share/elasticsearch' }}
+phoebus_elasticsearch_conf_dir: >-
+  {{ phoebus_elasticsearch_root ~ '/config' if phoebus_elasticsearch_install_method == 'archive'
+     else '/etc/elasticsearch' }}
+phoebus_elasticsearch_data_dir: >-
+  {{ phoebus_elasticsearch_root ~ '/data' if phoebus_elasticsearch_install_method == 'archive'
+     else '/var/lib/elasticsearch' }}
+phoebus_elasticsearch_logs_dir: >-
+  {{ phoebus_elasticsearch_root ~ '/logs' if phoebus_elasticsearch_install_method == 'archive'
+     else '/var/log/elasticsearch' }}
+# User and group the service runs as
+phoebus_elasticsearch_account: elasticsearch
+# Name of the systemd service
+phoebus_elasticsearch_service: elasticsearch
+
+# --- Configuration ----------------------------------------------------------
+
+phoebus_elasticsearch_cluster_name: phoebus-elasticsearch
+phoebus_elasticsearch_node_name: "{{ inventory_hostname }}"
+phoebus_elasticsearch_node_roles: [master, data, ingest]
+
+# Address to listen on. Without security (see below), everyone who can reach
+# it has full access.
+phoebus_elasticsearch_network_host: 127.0.0.1
+phoebus_elasticsearch_http_port: 9200
+phoebus_elasticsearch_transport_port: 9300
+
+# Clusters: set the discovery type to "" and list the seed hosts. The initial
+# master nodes are only needed until the cluster has formed for the first time.
+phoebus_elasticsearch_discovery_type: single-node
+phoebus_elasticsearch_seed_hosts: []
+phoebus_elasticsearch_initial_master_nodes: []
+
+# Authentication and TLS. When enabled, the certificates, passwords etc. have
+# to be set up separately.
+phoebus_elasticsearch_security_enabled: false
+phoebus_elasticsearch_http_ssl_enabled: false
+phoebus_elasticsearch_transport_ssl_enabled: false
+
+# Any other settings for elasticsearch.yml, as "setting.name": value.
+# They override the ones above.
+phoebus_elasticsearch_extra_settings: {}
+
+# JVM heap. Empty: Elasticsearch decides (half of the host's memory).
+phoebus_elasticsearch_heap_size: 1g
+# Java to run on. Empty: the JDK that comes with Elasticsearch (recommended).
+phoebus_elasticsearch_java_home: ""
+
+# Raise vm.max_map_count when it is below what Elasticsearch needs
+phoebus_elasticsearch_manage_sysctl: true
+
+# --- Service ----------------------------------------------------------------
+
+# Enable and start the service, and restart it when something changes.
+# false: only install and configure it (e.g. when building an image).
+phoebus_elasticsearch_manage_service: true
+# Check that Elasticsearch came up
+phoebus_elasticsearch_verify_service: true
+# Address for that check
+phoebus_elasticsearch_check_address: >-
+  {{ '127.0.0.1' if phoebus_elasticsearch_network_host in ['0.0.0.0', '::'] or phoebus_elasticsearch_network_host is match('_')
+     else phoebus_elasticsearch_network_host }}

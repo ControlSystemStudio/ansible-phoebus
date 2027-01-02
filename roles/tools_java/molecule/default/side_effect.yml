@@ -1,0 +1,32 @@
+---
+# Runs after the idempotence check: with the method 'none', the role accepts
+# the JDKs installed by converge.yml, and complains about missing ones
+- name: Side effect - JDKs provided by other means
+  hosts: all
+  become: true
+  vars:
+    phoebus_java_install_method: none
+  tasks:
+    - name: Use the JDKs that are there
+      ansible.builtin.include_role:
+        name: tools_java
+      vars:
+        phoebus_java_versions: ["25"]
+        phoebus_java_profile_version: "25"
+
+    - name: Ask for a JDK that is not there
+      block:
+        - name: Apply the role
+          ansible.builtin.include_role:
+            name: tools_java
+            tasks_from: install
+          vars:
+            phoebus_java_versions: ["99"]
+      rescue:
+        - name: Note the failure
+          ansible.builtin.set_fact:
+            java_missing_message: "{{ ansible_failed_result | to_json }}"
+
+    - name: Check that the role complained
+      ansible.builtin.assert:
+        that: "'There is no JDK in /opt/epics-tools/lib/jvm/jdk-99' in java_missing_message | default('')"

@@ -1,0 +1,124 @@
+---
+# Entry point: only configure Elasticsearch, however it was installed
+
+- name: Check the discovery settings
+  ansible.builtin.assert:
+    that: >-
+      phoebus_elasticsearch_discovery_type != 'single-node'
+      or phoebus_elasticsearch_seed_hosts + phoebus_elasticsearch_initial_master_nodes == []
+    fail_msg: 'Seed hosts and initial master nodes need phoebus_elasticsearch_discovery_type: "".'
+    quiet: true
+
+- name: Create the data and log directories
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ phoebus_elasticsearch_account }}"
+    group: "{{ phoebus_elasticsearch_account }}"
+    mode: "2750"
+  loop:
+    - "{{ phoebus_elasticsearch_data_dir }}"
+    - "{{ phoebus_elasticsearch_logs_dir }}"
+
+- name: Create the Elasticsearch configuration
+  become: true
+  ansible.builtin.template:
+    src: elasticsearch.yml.j2
+    dest: "{{ phoebus_elasticsearch_conf_dir }}/elasticsearch.yml"
+    owner: root
+    group: "{{ phoebus_elasticsearch_account }}"
+    mode: "0640"
+  notify: Restart Elasticsearch
+
+- name: Set the JVM heap size
+  become: true
+  ansible.builtin.copy:
+    content: |
+      # Ansible managed
+      -Xms{{ phoebus_elasticsearch_heap_size }}
+      -Xmx{{ phoebus_elasticsearch_heap_size }}
+    dest: "{{ phoebus_elasticsearch_conf_dir }}/jvm.options.d/heap.options"
+    owner: root
+    group: "{{ phoebus_elasticsearch_account }}"
+    mode: "0640"
+  when: phoebus_elasticsearch_heap_size | length > 0
+  notify: Restart Elasticsearch
+
+- name: Leave the JVM heap size to Elasticsearch
+  become: true
+  ansible.builtin.file:
+    path: "{{ phoebus_elasticsearch_conf_dir }}/jvm.options.d/heap.options"
+    state: absent
+  when: phoebus_elasticsearch_heap_size | length == 0
+  notify: Restart Elasticsearch
+
+# A drop-in, as the unit itself may belong to the package
+- name: Create the directory for systemd unit drop-ins
+  become: true
+  ansible.builtin.file:
+    path: "{{ phoebus_elasticsearch_unit_file }}.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: phoebus_elasticsearch_java_home | length > 0
+
+- name: Run Elasticsearch on the configured Java
+  become: true
+  ansible.builtin.copy:
+    content: |
+      # Ansible managed
+      [Service]
+      Environment="ES_JAVA_HOME={{ phoebus_elasticsearch_java_home }}"
+    dest: "{{ phoebus_elasticsearch_unit_file }}.d/java.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  when: phoebus_elasticsearch_java_home | length > 0
+  notify: Restart Elasticsearch
+
+- name: Run Elasticsearch on its own Java
+  become: true
+  ansible.builtin.file:
+    path: "{{ phoebus_elasticsearch_unit_file }}.d/java.conf"
+    state: absent
+  when: phoebus_elasticsearch_java_home | length == 0
+  notify: Restart Elasticsearch
+
+# The package's installation creates the keystore. Elasticsearch would do it
+# at startup, but may not write to its configuration directory.
+- name: Create the keystore for secure settings
+  become: true
+  ansible.builtin.command:
+    cmd: "{{ phoebus_elasticsearch_home }}/bin/elasticsearch-keystore create"
+    creates: "{{ phoebus_elasticsearch_conf_dir }}/elasticsearch.keystore"
+  environment:
+    ES_PATH_CONF: "{{ phoebus_elasticsearch_conf_dir }}"
+
+- name: Let only Elasticsearch read the keystore
+  become: true
+  ansible.builtin.file:
+    path: "{{ phoebus_elasticsearch_conf_dir }}/elasticsearch.keystore"
+    owner: root
+    group: "{{ phoebus_elasticsearch_account }}"
+    mode: "0660"
+
+# Several distributions already have a higher default
+- name: Get vm.max_map_count
+  ansible.builtin.command:
+    cmd: cat /proc/sys/vm/max_map_count
+  register: phoebus_elasticsearch_map_count
+  changed_when: false
+  when: phoebus_elasticsearch_manage_sysctl | bool
+
+- name: Raise vm.max_map_count
+  become: true
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: "{{ phoebus_elasticsearch_min_map_count }}"
+    sysctl_file: /etc/sysctl.d/90-elasticsearch.conf
+    state: present
+  when:
+    - phoebus_elasticsearch_manage_sysctl | bool
+    - phoebus_elasticsearch_map_count.stdout | int < phoebus_elasticsearch_min_map_count

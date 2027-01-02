@@ -22,5 +22,9 @@ Defaults
 Dependencies
 ------------
 
-- `phoebus_dependencies`
+- `tools_java`
+- `tools_maven`
+- `org.phoebus:core-pv:4.6.10-SNAPSHOT` in the local Maven repository of the
+  service account, as the `pvws` fork is built against it. It is not published,
+  so the role fails on a host where that Phoebus version was not built before.
 - `phoebus_services_tomcat`

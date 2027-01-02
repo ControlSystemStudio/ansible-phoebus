@@ -1,0 +1,5 @@
+---
+dependencies:
+  - role: tools_java
+    vars:
+      phoebus_java_versions: ["21"]

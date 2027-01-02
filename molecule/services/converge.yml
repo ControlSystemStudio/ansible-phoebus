@@ -1,0 +1,30 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    phoebus_elasticsearch_heap_size: 512m
+    phoebus_services_kafka_cluster_id: wa2W389TTNWKmvRX0WMENA
+  tasks:
+    - name: Apply the service role
+      block:
+        - name: "Apply {{ lookup('env', 'SERVICE_ROLE') }}"
+          ansible.builtin.include_role:
+            name: "{{ lookup('env', 'SERVICE_ROLE') }}"
+      rescue:
+        - name: Collect the service logs
+          ansible.builtin.shell:
+            cmd: >-
+              journalctl --no-pager -n 60;
+              tail -n 40 /opt/epics-tools/services/*/logs/*.log
+          register: services_logs
+          changed_when: false
+          failed_when: false
+
+        - name: Show the service logs
+          ansible.builtin.debug:
+            var: services_logs.stdout_lines
+
+        - name: Fail because the role failed
+          ansible.builtin.fail:
+            msg: "{{ ansible_failed_result.msg | default('The role failed') }}"

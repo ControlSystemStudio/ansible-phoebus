@@ -1,0 +1,15 @@
+---
+# Runs after the idempotence check: with the method 'none', the role accepts
+# the Maven installed by converge.yml, and configures it
+- name: Side effect - Maven provided by other means
+  hosts: all
+  become: true
+  roles:
+    - role: tools_maven
+      vars:
+        phoebus_maven_install_method: none
+        phoebus_maven_profile: true
+        phoebus_maven_local_repository: /var/tmp/molecule-m2
+        phoebus_maven_mirrors:
+          - id: molecule-mirror
+            url: https://repo1.maven.org/maven2

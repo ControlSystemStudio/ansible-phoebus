@@ -1,0 +1,198 @@
+---
+# Set up what Elastic's packages would: account, release files owned by root,
+# configuration directory with the default files, systemd unit.
+
+- name: Check that there is an archive for the architecture
+  ansible.builtin.assert:
+    that: ansible_facts['architecture'] in ['x86_64', 'aarch64']
+    fail_msg: "Elasticsearch has no archive for {{ ansible_facts['architecture'] }}."
+    quiet: true
+
+# Each method has its own unit file and directories. Changing the method on a
+# host would start an empty Elasticsearch next to the existing data.
+- name: Look for an installation by another method
+  ansible.builtin.stat:
+    path: "/usr/lib/systemd/system/{{ phoebus_elasticsearch_service }}.service"
+  register: phoebus_elasticsearch_other_unit
+
+- name: Refuse to change the installation method
+  ansible.builtin.assert:
+    that: not phoebus_elasticsearch_other_unit.stat.exists
+    fail_msg: >-
+      Elasticsearch is already installed, but not by the 'archive' method:
+      /usr/lib/systemd/system/{{ phoebus_elasticsearch_service }}.service exists.
+      Migrate the data and remove the old installation first.
+    quiet: true
+
+- name: Create the Elasticsearch group
+  become: true
+  ansible.builtin.group:
+    name: "{{ phoebus_elasticsearch_account }}"
+    system: true
+
+- name: Create the Elasticsearch user
+  become: true
+  ansible.builtin.user:
+    name: "{{ phoebus_elasticsearch_account }}"
+    group: "{{ phoebus_elasticsearch_account }}"
+    system: true
+    home: /nonexistent
+    create_home: false
+    shell: /sbin/nologin
+
+- name: Create the installation root
+  become: true
+  ansible.builtin.file:
+    path: "{{ phoebus_elasticsearch_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# --- Release ---
+
+# Written last, so an interrupted installation is repeated
+- name: "Look for Elasticsearch {{ phoebus_elasticsearch_version }}"
+  ansible.builtin.stat:
+    path: "{{ phoebus_elasticsearch_root }}/elasticsearch-{{ phoebus_elasticsearch_version }}/.installed"
+  register: phoebus_elasticsearch_installed
+
+- name: "Install Elasticsearch {{ phoebus_elasticsearch_version }}"
+  when: not phoebus_elasticsearch_installed.stat.exists
+  become: true
+  vars:
+    phoebus_elasticsearch_release_dir: "{{ phoebus_elasticsearch_root }}/elasticsearch-{{ phoebus_elasticsearch_version }}"
+    phoebus_elasticsearch_archive: "elasticsearch-{{ phoebus_elasticsearch_version }}-linux-{{ ansible_facts['architecture'] }}.tar.gz"
+    phoebus_elasticsearch_archive_url: "{{ phoebus_elasticsearch_archive_base_url }}/{{ phoebus_elasticsearch_archive }}"
+  block:
+    - name: Remove an incomplete installation
+      ansible.builtin.file:
+        path: "{{ phoebus_elasticsearch_release_dir }}"
+        state: absent
+
+    - name: Create the release directory
+      ansible.builtin.file:
+        path: "{{ phoebus_elasticsearch_release_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download Elasticsearch
+      ansible.builtin.get_url:
+        url: "{{ phoebus_elasticsearch_archive_url }}"
+        dest: "{{ phoebus_elasticsearch_root }}/{{ phoebus_elasticsearch_archive }}"
+        checksum: "{{ phoebus_elasticsearch_archive_checksum or ('sha512:' ~ phoebus_elasticsearch_archive_url ~ '.sha512') }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: phoebus_elasticsearch_download
+      retries: 3
+      delay: 10
+      until: phoebus_elasticsearch_download is succeeded
+
+    # The archive's config directory is not world-readable, but the service
+    # has to read everything else
+    - name: Unpack Elasticsearch
+      ansible.builtin.unarchive:
+        src: "{{ phoebus_elasticsearch_root }}/{{ phoebus_elasticsearch_archive }}"
+        dest: "{{ phoebus_elasticsearch_release_dir }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "u=rwX,go=rX"
+        extra_opts:
+          - --strip-components=1
+
+    - name: Remove the downloaded archive
+      ansible.builtin.file:
+        path: "{{ phoebus_elasticsearch_root }}/{{ phoebus_elasticsearch_archive }}"
+        state: absent
+
+    - name: Mark the installation as complete
+      ansible.builtin.copy:
+        content: "{{ phoebus_elasticsearch_version }}\n"
+        dest: "{{ phoebus_elasticsearch_release_dir }}/.installed"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "Select Elasticsearch {{ phoebus_elasticsearch_version }}"
+  become: true
+  ansible.builtin.file:
+    src: "{{ phoebus_elasticsearch_root }}/elasticsearch-{{ phoebus_elasticsearch_version }}"
+    dest: "{{ phoebus_elasticsearch_home }}"
+    state: link
+    owner: root
+    group: root
+  register: phoebus_elasticsearch_selected
+  notify: Restart Elasticsearch
+
+# Elasticsearch may not write to its configuration directory, so it cannot
+# do this itself at startup
+- name: Convert an existing keystore to the format of the new release
+  become: true
+  ansible.builtin.command:
+    cmd: "{{ phoebus_elasticsearch_home }}/bin/elasticsearch-keystore upgrade"
+    removes: "{{ phoebus_elasticsearch_conf_dir }}/elasticsearch.keystore"
+  environment:
+    ES_PATH_CONF: "{{ phoebus_elasticsearch_conf_dir }}"
+  when: phoebus_elasticsearch_selected is changed
+
+# --- Default configuration ---
+
+- name: Create the configuration directories
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: "{{ phoebus_elasticsearch_account }}"
+    mode: "2750"
+  loop:
+    - "{{ phoebus_elasticsearch_conf_dir }}"
+    - "{{ phoebus_elasticsearch_conf_dir }}/jvm.options.d"
+
+# These belong to the release, so they are updated with it. Local JVM options
+# go into jvm.options.d.
+- name: Install the release's JVM and logging configuration
+  become: true
+  ansible.builtin.copy:
+    src: "{{ phoebus_elasticsearch_home }}/config/{{ item }}"
+    dest: "{{ phoebus_elasticsearch_conf_dir }}/{{ item }}"
+    remote_src: true
+    owner: root
+    group: "{{ phoebus_elasticsearch_account }}"
+    mode: "0640"
+  loop:
+    - jvm.options
+    - log4j2.properties
+  notify: Restart Elasticsearch
+
+- name: Install the default files for users and roles
+  become: true
+  ansible.builtin.copy:
+    src: "{{ phoebus_elasticsearch_home }}/config/{{ item }}"
+    dest: "{{ phoebus_elasticsearch_conf_dir }}/{{ item }}"
+    remote_src: true
+    force: false
+    owner: root
+    group: "{{ phoebus_elasticsearch_account }}"
+    mode: "0640"
+  loop:
+    - role_mapping.yml
+    - roles.yml
+    - users
+    - users_roles
+
+# --- Service ---
+
+- name: Create the Elasticsearch systemd unit
+  become: true
+  ansible.builtin.template:
+    src: elasticsearch.service.j2
+    dest: "{{ phoebus_elasticsearch_unit_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Elasticsearch

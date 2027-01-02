@@ -1,0 +1,84 @@
+---
+# The Apache release, unpacked below phoebus_maven_root
+
+- name: Create the installation root
+  become: true
+  ansible.builtin.file:
+    path: "{{ phoebus_maven_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Written last, so an interrupted installation is repeated
+- name: "Look for Maven {{ phoebus_maven_version }}"
+  ansible.builtin.stat:
+    path: "{{ phoebus_maven_root }}/apache-maven-{{ phoebus_maven_version }}/.installed"
+  register: phoebus_maven_installed
+
+- name: "Install Maven {{ phoebus_maven_version }}"
+  when: not phoebus_maven_installed.stat.exists
+  become: true
+  vars:
+    phoebus_maven_release_dir: "{{ phoebus_maven_root }}/apache-maven-{{ phoebus_maven_version }}"
+    phoebus_maven_archive: "apache-maven-{{ phoebus_maven_version }}-bin.tar.gz"
+    phoebus_maven_archive_url: "{{ phoebus_maven_archive_repo_url }}/org/apache/maven/apache-maven/{{ phoebus_maven_version }}/{{ phoebus_maven_archive }}"
+  block:
+    - name: Remove an incomplete installation
+      ansible.builtin.file:
+        path: "{{ phoebus_maven_release_dir }}"
+        state: absent
+
+    - name: Create the Maven directory
+      ansible.builtin.file:
+        path: "{{ phoebus_maven_release_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download Maven
+      ansible.builtin.get_url:
+        url: "{{ phoebus_maven_archive_url }}"
+        dest: "{{ phoebus_maven_root }}/{{ phoebus_maven_archive }}"
+        checksum: "{{ phoebus_maven_archive_checksum or ('sha512:' ~ phoebus_maven_archive_url ~ '.sha512') }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: phoebus_maven_download
+      # Maven Central limits the request rate
+      retries: 5
+      delay: 30
+      until: phoebus_maven_download is succeeded
+
+    - name: Unpack Maven
+      ansible.builtin.unarchive:
+        src: "{{ phoebus_maven_root }}/{{ phoebus_maven_archive }}"
+        dest: "{{ phoebus_maven_release_dir }}"
+        remote_src: true
+        owner: root
+        group: root
+        extra_opts:
+          - --strip-components=1
+
+    - name: Remove the downloaded archive
+      ansible.builtin.file:
+        path: "{{ phoebus_maven_root }}/{{ phoebus_maven_archive }}"
+        state: absent
+
+    - name: Mark the installation as complete
+      ansible.builtin.copy:
+        content: "{{ phoebus_maven_version }}\n"
+        dest: "{{ phoebus_maven_release_dir }}/.installed"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: Select the unpacked Maven
+  become: true
+  ansible.builtin.file:
+    src: "{{ phoebus_maven_root }}/apache-maven-{{ phoebus_maven_version }}"
+    dest: "{{ phoebus_maven_root }}/maven"
+    state: link
+    owner: root
+    group: root

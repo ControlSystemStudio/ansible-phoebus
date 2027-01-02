@@ -1,0 +1,12 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: tools_maven
+      vars:
+        phoebus_maven_profile: true
+        # Another name of Maven Central, so the tests can see it being used
+        phoebus_maven_mirrors:
+          - id: molecule-mirror
+            url: https://repo1.maven.org/maven2

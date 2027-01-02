@@ -1,0 +1,23 @@
+---
+phoebus_elasticsearch_unit_file: "/etc/systemd/system/{{ phoebus_elasticsearch_service }}.service"
+
+phoebus_elasticsearch_min_map_count: 262144
+
+# Contents of elasticsearch.yml
+phoebus_elasticsearch_settings: >-
+  {{ {'cluster.name': phoebus_elasticsearch_cluster_name,
+      'node.name': phoebus_elasticsearch_node_name,
+      'node.roles': phoebus_elasticsearch_node_roles,
+      'path.data': phoebus_elasticsearch_data_dir,
+      'path.logs': phoebus_elasticsearch_logs_dir,
+      'network.host': phoebus_elasticsearch_network_host,
+      'http.port': phoebus_elasticsearch_http_port | int,
+      'transport.port': phoebus_elasticsearch_transport_port | int,
+      'xpack.security.enabled': phoebus_elasticsearch_security_enabled | bool,
+      'xpack.security.http.ssl.enabled': phoebus_elasticsearch_http_ssl_enabled | bool,
+      'xpack.security.transport.ssl.enabled': phoebus_elasticsearch_transport_ssl_enabled | bool}
+     | combine({'discovery.type': phoebus_elasticsearch_discovery_type} if phoebus_elasticsearch_discovery_type else {})
+     | combine({'discovery.seed_hosts': phoebus_elasticsearch_seed_hosts} if phoebus_elasticsearch_seed_hosts else {})
+     | combine({'cluster.initial_master_nodes': phoebus_elasticsearch_initial_master_nodes}
+               if phoebus_elasticsearch_initial_master_nodes else {})
+     | combine(phoebus_elasticsearch_extra_settings) }}

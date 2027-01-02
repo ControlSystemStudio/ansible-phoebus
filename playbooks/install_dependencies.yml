@@ -3,4 +3,8 @@
   hosts: all
   become: true
   roles:
-    - org.phoebus.phoebus_dependencies
+    - role: org.phoebus.tools_java
+      vars:
+        # The versions used by the roles of this collection
+        phoebus_java_versions: ["21", "25"]
+    - role: org.phoebus.tools_maven

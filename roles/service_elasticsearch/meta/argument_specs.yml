@@ -1,0 +1,148 @@
+---
+argument_specs:
+  main:
+    short_description: Install, configure and run Elasticsearch
+    options: &options
+      phoebus_elasticsearch_install_method:
+        type: str
+        choices: [archive, package, none]
+        default: archive
+        description: "C(archive) unpacks the release below I(phoebus_elasticsearch_root), C(package) installs the package from Elastic's repository, C(none) expects it to be there already."
+      phoebus_elasticsearch_version:
+        type: str
+        default: "8.19.27"
+        description: "Release to install (archive method)."
+      phoebus_elasticsearch_root:
+        type: path
+        default: /opt/epics-tools/services/elasticsearch
+        description: "Installation root (archive method)."
+      phoebus_elasticsearch_archive_base_url:
+        type: str
+        default: https://artifacts.elastic.co/downloads/elasticsearch
+        description: "Download location of the releases."
+      phoebus_elasticsearch_archive_checksum:
+        type: str
+        default: ""
+        description: "Checksum (sha512:<hex digest>); default is the published checksum file."
+      phoebus_elasticsearch_package_version:
+        type: str
+        default: ""
+        description: "Exact version (package method); empty for the newest at installation."
+      phoebus_elasticsearch_package_manage_repo:
+        type: bool
+        default: true
+        description: "Set up Elastic's package repository."
+      phoebus_elasticsearch_package_repo_url:
+        type: str
+        default: https://artifacts.elastic.co/packages/8.x
+        description: "Package repository."
+      phoebus_elasticsearch_package_repo_key_url:
+        type: str
+        default: https://artifacts.elastic.co/GPG-KEY-elasticsearch
+        description: "Signing key of the package repository."
+      phoebus_elasticsearch_home:
+        type: path
+        description: "Release files. The default depends on the installation method."
+      phoebus_elasticsearch_conf_dir:
+        type: path
+        description: "Configuration directory. The default depends on the installation method."
+      phoebus_elasticsearch_account:
+        type: str
+        default: elasticsearch
+        description: "User and group the service runs as."
+      phoebus_elasticsearch_service:
+        type: str
+        default: elasticsearch
+        description: "Name of the systemd service."
+      phoebus_elasticsearch_data_dir:
+        type: path
+        description: "Data directory. The default depends on the installation method."
+      phoebus_elasticsearch_logs_dir:
+        type: path
+        description: "Log directory. The default depends on the installation method."
+      phoebus_elasticsearch_cluster_name:
+        type: str
+        default: phoebus-elasticsearch
+        description: "Name of the cluster."
+      phoebus_elasticsearch_node_name:
+        type: str
+        description: "Name of the node, by default the inventory host name."
+      phoebus_elasticsearch_node_roles:
+        type: list
+        elements: str
+        default: [master, data, ingest]
+        description: "Roles of the node."
+      phoebus_elasticsearch_network_host:
+        type: str
+        default: "127.0.0.1"
+        description: "Address to listen on."
+      phoebus_elasticsearch_http_port:
+        type: int
+        default: 9200
+        description: "Port of the REST API."
+      phoebus_elasticsearch_transport_port:
+        type: int
+        default: 9300
+        description: "Port for the communication between nodes."
+      phoebus_elasticsearch_discovery_type:
+        type: str
+        default: single-node
+        description: "C(single-node), or empty for a cluster."
+      phoebus_elasticsearch_seed_hosts:
+        type: list
+        elements: str
+        default: []
+        description: "Hosts to discover the cluster with."
+      phoebus_elasticsearch_initial_master_nodes:
+        type: list
+        elements: str
+        default: []
+        description: "Node names, only for the first start of a cluster."
+      phoebus_elasticsearch_security_enabled:
+        type: bool
+        default: false
+        description: "Enable authentication."
+      phoebus_elasticsearch_http_ssl_enabled:
+        type: bool
+        default: false
+        description: "Use TLS for the REST API."
+      phoebus_elasticsearch_transport_ssl_enabled:
+        type: bool
+        default: false
+        description: "Use TLS between nodes."
+      phoebus_elasticsearch_extra_settings:
+        type: dict
+        default: {}
+        description: "Further settings for elasticsearch.yml, overriding the ones above."
+      phoebus_elasticsearch_heap_size:
+        type: str
+        default: "1g"
+        description: "JVM heap size; empty to let Elasticsearch decide."
+      phoebus_elasticsearch_java_home:
+        type: str
+        default: ""
+        description: "Java to run on; empty for the JDK that comes with Elasticsearch."
+      phoebus_elasticsearch_manage_sysctl:
+        type: bool
+        default: true
+        description: "Raise vm.max_map_count if necessary."
+      phoebus_elasticsearch_manage_service:
+        type: bool
+        default: true
+        description: "Enable, start and restart the service."
+      phoebus_elasticsearch_verify_service:
+        type: bool
+        default: true
+        description: "Check that Elasticsearch came up."
+      phoebus_elasticsearch_check_address:
+        type: str
+        description: "Address for that check, by default derived from I(phoebus_elasticsearch_network_host)."
+  install:
+    short_description: Only install Elasticsearch
+    options: *options
+  configure:
+    short_description: Only configure Elasticsearch
+    options: *options
+  service:
+    short_description: Only start Elasticsearch
+    options: *options

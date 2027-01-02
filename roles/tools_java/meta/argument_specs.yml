@@ -1,0 +1,60 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure Java
+    options: &options
+      phoebus_java_install_method:
+        type: str
+        choices: [archive, package, none]
+        default: archive
+        description: "C(archive) unpacks Eclipse Temurin below I(phoebus_java_jvm_dir), C(package) installs the distribution's OpenJDK, C(none) expects it to be there already."
+      phoebus_java_versions:
+        type: list
+        elements: str
+        default: ["25"]
+        description: "Major versions to install."
+      phoebus_java_jvm_dir:
+        type: path
+        default: /opt/epics-tools/lib/jvm
+        description: "Directory with the jdk-<major version> links."
+      phoebus_java_releases:
+        type: dict
+        default:
+          "21": "21.0.13.1+2"
+          "25": "25.0.5.1+2"
+        description: "Temurin release for each major version (archive method)."
+      phoebus_java_archive_base_url:
+        type: str
+        default: https://github.com/adoptium
+        description: "Download location of the Temurin releases."
+      phoebus_java_archive_checksums:
+        type: dict
+        default: {}
+        description: "Checksums (sha256:<hex digest>) by major version; default is the published checksum file."
+      phoebus_java_package_name:
+        type: str
+        description: "Package name, with %s for the major version (package method). The default depends on the distribution."
+      phoebus_java_profile_version:
+        type: str
+        default: ""
+        description: "Major version for JAVA_HOME and PATH in login shells; empty for none."
+      phoebus_java_ca_certificates:
+        type: list
+        elements: dict
+        default: []
+        description: "CA certificates for the JDK trust stores (archive method)."
+        options:
+          alias:
+            type: str
+            required: true
+            description: "Name in the trust store."
+          path:
+            type: path
+            required: true
+            description: "Certificate file on the target host."
+  install:
+    short_description: Only install the JDKs
+    options: *options
+  configure:
+    short_description: Only configure the JDKs
+    options: *options

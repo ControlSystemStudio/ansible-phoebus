@@ -14,8 +14,9 @@ Ansible collection published as `org.phoebus`.
 
 ## Current roles
 
-- `phoebus_dependencies`: installs shared JDK and Maven dependencies under `/opt/epics-tools/lib`
-- `phoebus_services_elasticsearch`: installs and configures Elasticsearch under `/opt/epics-tools/services/elasticsearch`
+- `tools_java`: installs JDKs (Eclipse Temurin or the distribution's packages) as `/opt/epics-tools/lib/jvm/jdk-<version>`
+- `tools_maven`: installs Maven (Apache release or the distribution's package) as `/opt/epics-tools/lib/maven`
+- `service_elasticsearch`: installs, configures and runs Elasticsearch 8 (release archive or Elastic's packages)
 - `phoebus_services_mongodb`: installs and configures MongoDB under `/opt/epics-tools/services/mongodb`
 - `phoebus_services_kafka`: installs and configures Kafka (KRaft mode, no Zookeeper) under `/opt/epics-tools/services/kafka`
 - `phoebus_services_cf`: installs and configures the ChannelFinder service under `/opt/epics-tools/services/cf`
@@ -66,6 +67,24 @@ Notes:
 - Use `release` for immutable binaries.
 - Use `conf`, `data`, `logs`, and `run` for mutable runtime state.
 - Add a `current` symlink under each service later if versioned upgrades are needed.
+
+## Installation and configuration
+
+Roles that install software keep that apart from its configuration:
+
+- `tasks/install.yml` includes `install_<method>.yml`, selected with the variable
+  `phoebus_<name>_install_method`: `archive`, `package` or `none` (the software is
+  provided by other means). It then checks the result.
+- The result is the same for all methods: fixed paths (a link such as
+  `lib/jvm/jdk-25`, or variables with defaults that depend on the method), an
+  account and a service name.
+- `tasks/configure.yml` relies on that result only and does not look at the method.
+- `tasks/main.yml` runs both. Use `tasks_from: install` or `tasks_from: configure`
+  for one of them.
+
+So a new method needs a new `install_<method>.yml` and an entry in the `choices` in
+`meta/argument_specs.yml`. Site-specific settings belong in the inventory or a
+wrapper role, not in the defaults.
 
 ## Testing
 

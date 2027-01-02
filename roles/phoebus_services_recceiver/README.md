@@ -11,8 +11,8 @@ Install and run the ChannelFinder Recceiver service from https://github.com/Chan
 
 ## Defaults
 
-- Java: `/opt/epics-tools/lib/jvm/jdk-21`
-- Maven: `/opt/epics-tools/lib/apache-maven-3.9.9`
+- Java: `/opt/epics-tools/lib/jvm/jdk-25`
+- Maven: `/opt/epics-tools/lib/maven`
 - TCP bind: `0.0.0.0`
 - TCP port: `5064`
 - UDP broadcast port: `5049`
@@ -20,4 +20,7 @@ Install and run the ChannelFinder Recceiver service from https://github.com/Chan
 
 ## Dependencies
 
-- `phoebus_dependencies`
+- `tools_java`
+- `tools_maven`
+- `phoebus_services_cf` has to be applied first, on the same host: the systemd
+  unit requires its service. It is not installed automatically.
