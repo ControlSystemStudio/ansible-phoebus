@@ -7,12 +7,16 @@ name: Molecule
       - "roles/**"
       - "molecule/**"
       - "requirements-test.txt"
+      - "playbooks/**"
+      - "galaxy.yml"
       - ".github/workflows/molecule.yml"
   pull_request:
     paths:
       - "roles/**"
       - "molecule/**"
       - "requirements-test.txt"
+      - "playbooks/**"
+      - "galaxy.yml"
       - ".github/workflows/molecule.yml"
   workflow_dispatch:
 
@@ -20,6 +24,38 @@ permissions:
   contents: read
 
 jobs:
+  # The collection can be built and installed, and its playbooks find their roles
+  collection:
+    name: Collection build and playbooks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.12"
+
+      # The ansible package includes the collections this one depends on
+      - name: Install tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-test.txt
+
+      - name: Build and install the collection
+        run: |
+          ansible-galaxy collection build --output-path "$RUNNER_TEMP"
+          ansible-galaxy collection install --no-deps "$RUNNER_TEMP"/org-phoebus-*.tar.gz
+
+      - name: Check the syntax of the playbooks
+        run: |
+          for playbook in playbooks/*.yml; do
+            ansible-playbook -i localhost, --syntax-check "$playbook"
+          done
+
   molecule:
     name: "${{ matrix.role }}/${{ matrix.scenario }} (${{ matrix.distro }})"
     runs-on: ubuntu-latest

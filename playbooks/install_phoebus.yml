@@ -13,4 +13,4 @@
   become: true
   roles:
     # Installs Java and Maven, too
-    - role: phoebus_tools
+    - role: org.phoebus.phoebus_tools

@@ -40,6 +40,9 @@ without the idempotence check, as these roles restart their services every time:
 SERVICE_ROLE=phoebus_services_kafka molecule test --scenario-name services
 ```
 
+The workflow also builds and installs the collection and checks the syntax of its
+playbooks.
+
 ### Running locally
 
 You need Docker, or Podman with its Docker-compatible socket (rootful,
