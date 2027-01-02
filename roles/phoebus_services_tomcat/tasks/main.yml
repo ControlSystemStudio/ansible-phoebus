@@ -87,7 +87,7 @@
     owner: "{{ phoebus_services_tomcat_account }}"
     group: "{{ phoebus_services_tomcat_account }}"
     mode: "u=rw,g=r,o=r"
-  notify: restart tomcat
+  notify: Restart Tomcat
 
 - name: Allow access to Manager and Host Manager apps from any IP
   become: true
@@ -100,4 +100,4 @@
   loop:
     - "{{ phoebus_services_tomcat_dest }}/webapps/host-manager/META-INF/context.xml"
     - "{{ phoebus_services_tomcat_dest }}/webapps/manager/META-INF/context.xml"
-  notify: restart tomcat
+  notify: Restart Tomcat

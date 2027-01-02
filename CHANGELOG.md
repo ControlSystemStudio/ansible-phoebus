@@ -29,6 +29,8 @@
 - `phoebus_services_mongodb`: no `storage.journal.enabled`, which MongoDB does not
   accept since 6.1.
 - `phoebus_services_recceiver` uses Java 25, which the recceiver now needs.
+- `phoebus_services_tomcat` failed on its first run, as it notified a handler
+  that does not exist.
 
 ## 0.1.0
 - Initialize ansible-phoebus repository.

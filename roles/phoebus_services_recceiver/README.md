@@ -22,3 +22,5 @@ Install and run the ChannelFinder Recceiver service from https://github.com/Chan
 
 - `tools_java`
 - `tools_maven`
+- `phoebus_services_cf` has to be applied first, on the same host: the systemd
+  unit requires its service. It is not installed automatically.
