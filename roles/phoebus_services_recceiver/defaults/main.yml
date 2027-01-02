@@ -8,7 +8,7 @@ phoebus_services_recceiver_service_name: phoebus_services_recceiver
 phoebus_services_recceiver_jar_name: recceiver.jar
 phoebus_services_recceiver_jar: "{{ phoebus_services_recceiver_root }}/{{ phoebus_services_recceiver_jar_name }}"
 
-phoebus_services_recceiver_java_home: /opt/epics-tools/lib/jvm/jdk-21
+phoebus_services_recceiver_java_home: /opt/epics-tools/lib/jvm/jdk-25
 phoebus_services_recceiver_mvn_home: /opt/epics-tools/lib/maven
 
 phoebus_services_recceiver_bind_address: 0.0.0.0

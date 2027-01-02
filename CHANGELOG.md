@@ -25,6 +25,11 @@
 - `phoebus_services_kafka` installs the Java it needs.
 - Molecule tests of the service roles on the new basic roles.
 
+### Fixed
+- `phoebus_services_mongodb`: no `storage.journal.enabled`, which MongoDB does not
+  accept since 6.1.
+- `phoebus_services_recceiver` uses Java 25, which the recceiver now needs.
+
 ## 0.1.0
 - Initialize ansible-phoebus repository.
 - Add Ansible Galaxy collection scaffold for org.phoebus.

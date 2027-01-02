@@ -3,5 +3,5 @@ allow_duplicates: true
 dependencies:
   - role: tools_java
     vars:
-      phoebus_java_versions: ["21"]
+      phoebus_java_versions: ["25"]
   - role: tools_maven

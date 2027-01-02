@@ -11,7 +11,7 @@ Install and run the ChannelFinder Recceiver service from https://github.com/Chan
 
 ## Defaults
 
-- Java: `/opt/epics-tools/lib/jvm/jdk-21`
+- Java: `/opt/epics-tools/lib/jvm/jdk-25`
 - Maven: `/opt/epics-tools/lib/maven`
 - TCP bind: `0.0.0.0`
 - TCP port: `5064`
